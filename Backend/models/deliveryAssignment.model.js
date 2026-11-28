@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const deliveryAssignmentSchema = new mongoose.schema(
+const deliveryAssignmentSchema = new mongoose.Schema(
   {
     order: {
       type: mongoose.Schema.Types.ObjectId,
@@ -27,7 +27,7 @@ const deliveryAssignmentSchema = new mongoose.schema(
     },
     status: {
       type: String,
-      enum: ["broadcasted", "assigned", "expired"],
+      enum: ["broadcasted", "assigned", "completed"],
       default: "broadcasted",
     },
     acceptedAt: Date,

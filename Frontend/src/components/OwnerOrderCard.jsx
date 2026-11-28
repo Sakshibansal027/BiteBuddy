@@ -1,16 +1,19 @@
-import React from 'react'
+import React, { useState } from 'react'
 import axios from "axios";
 import { MdPhone } from "react-icons/md";
 import serverUrl from "../../config";
 import { useDispatch } from 'react-redux';
 import { updateOrderStatus } from "../redux/user.slice";
 function OwnerOrderCard({ data }) {
-const dispatch = useDispatch();
+  const [availableBoys, setAvailableBoys] = useState([]);
+  const dispatch = useDispatch();
   const handleUpdateStatus = async (orderId, shopId, status) => {
     try {
       const result = await axios.post(`${serverUrl}/api/order/update-status/${orderId}/${shopId}`, { status }, { withCredentials: true })
       console.log(result.data)
       dispatch(updateOrderStatus({ orderId, shopId, status }))
+      setAvailableBoys(result.data.availableBoys);
+      console.log(result.data)
     }
     catch (error) {
       console.log(error)
@@ -141,7 +144,17 @@ const dispatch = useDispatch();
           <option value="out of delivery">Out of delivery</option>
         </select>
       </div>
+      {data.shopOrders.status == "out of delivery" &&
+        <div className='mt-3 p-2 border rounded-lg text-sm bg-orange-50'>
+          <p>Available Delivery Boys:</p>
+          {availableBoys.length > 0 ? (
+            availableBoys.map((b, index) => (
+              <div>{b.fullname}-{b.mobile}</div>
+            ))
+          ) : <div>Waiting for delivery boys to accept</div>}
 
+        </div>
+      }
     </div>
   )
 }
