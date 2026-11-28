@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
+import { setitemsInMyCity } from "../redux/user.slice.js";
 import serverUrl from "../../config";
 
 function useGetItemsByCity() {

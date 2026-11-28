@@ -126,23 +126,39 @@ export const updateOrderStatus = async (req, res) => {
     const { orderId, shopId } = req.params;
     const { status } = req.body;
     const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "order not found" });
+    }
+
     const shopOrder = order.shopOrders.find((o) => o.shop == shopId);
     if (!shopOrder) {
       return res.status(400).json({ message: "shop order not found" });
     }
+    if (String(shopOrder.owner) !== String(req.userId)) {
+      return res.status(403).json({ message: "not allowed" });
+    }
+    const allowedStatus = [
+      "pending",
+      "preparing",
+      "out of delivery",
+      "delivered",
+    ];
+    if (!allowedStatus.includes(status)) {
+      return res.status(400).json({ message: "invalid status" });
+    }
     shopOrder.status = status;
     let deliveryBoysPayload = [];
-    if (status == "out of delivery" || !shopOrder.assignment) {
+    if (status == "out of delivery" && !shopOrder.assignment) {
       const { longitude, latitude } = order.deliveryAddress;
       const nearByDliveryBoys = await User.find({
-        role: "deliveryBoy",
+        role: "deliveryboy",
         location: {
           $near: {
             $geometry: {
               type: "Point",
-              coordinates: [Number(latitude), Number(longitude)],
-              $maxDistance: 5000,
+              coordinates: [Number(longitude), Number(latitude)],
             },
+            $maxDistance: 5000,
           },
         },
       });
@@ -152,16 +168,17 @@ export const updateOrderStatus = async (req, res) => {
         status: { $nin: ["broadcasted", "completed"] },
       }).distinct("assignedTo");
 
-      const busyIdSet = new Set(busyIds.map((id) => string(id)));
+      const busyIdSet = new Set(busyIds.map((id) => String(id)));
       const availableBoys = nearByDliveryBoys.filter(
         (b) => !busyIdSet.has(String(b._id)),
       );
       const candidates = availableBoys.map((b) => b._id);
       if (candidates.length == 0) {
         await order.save();
-        return res.status.json({
-          meaasge:
+        return res.status(200).json({
+          message:
             "order status updated but there is no available delivery boys",
+          availableBoys: [],
         });
       }
       const deliveryAssignment = await DeliveryAssignment.create({
@@ -188,14 +205,14 @@ export const updateOrderStatus = async (req, res) => {
     await order.populate("shopOrders.shop", "name");
     await order.populate(
       "shopOrders.assignedDeliveryBoy",
-      "fullName email mobile",
+      "fullname email mobile",
     );
 
     await res.status(200).json({
       shopOrder: updatedShopOrder,
       assignedDeliveryBoy: updatedShopOrder?.assignedDeliveryBoy,
       availableBoys: deliveryBoysPayload,
-      assignment: updatedShopOrder?.assignment._id,
+      assignment: updatedShopOrder?.assignment?._id,
     });
   } catch (error) {
     return res.status(500).json({ message: `order status error ${error}` });

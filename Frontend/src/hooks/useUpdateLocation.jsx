@@ -1,19 +1,35 @@
-import React, { useEffect } from "react";
-import serverUrl from "../../config";
+import { useEffect } from "react";
 import axios from "axios";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
+import serverUrl from "../../config";
 
 function useUpdateLocation() {
-    const dispatch = useDispatch();
-    const userData = useSelector((state) => state.user);
+    const userId = useSelector((state) => state.user.userData?._id);
+    const role = useSelector((state) => state.user.userData?.role);
+
     useEffect(() => {
+        if (!userId || role !== "deliveryboy") return;
+        if (!navigator.geolocation) return;
+
         const updateLocation = async (lat, lon) => {
-            const result = await axios.post(`${serverUrl}/api/user/update-location`, { lat, lon }, { withCredentials: true })
-            console.log(result.data)
-        }
-        navigator.geolocation.watchPosition((pos) => {
-            updateLocation(pos.coords.latitude, pos.coords.longitude)
-        })
-    }, [userData]);
+            try {
+                await axios.post(
+                    `${serverUrl}/api/user/update-location`,
+                    { lat, lon },
+                    { withCredentials: true },
+                );
+            } catch (error) {
+                console.log("UPDATE LOCATION ERROR:", error.response?.data || error.message);
+            }
+        };
+
+        const watchId = navigator.geolocation.watchPosition(
+            (pos) => updateLocation(pos.coords.latitude, pos.coords.longitude),
+            (error) => console.log("Location not available:", error.message),
+        );
+
+        return () => navigator.geolocation.clearWatch(watchId);
+    }, [userId, role]);
 }
+
 export default useUpdateLocation;

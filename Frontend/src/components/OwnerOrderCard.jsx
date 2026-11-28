@@ -12,7 +12,7 @@ function OwnerOrderCard({ data }) {
       const result = await axios.post(`${serverUrl}/api/order/update-status/${orderId}/${shopId}`, { status }, { withCredentials: true })
       console.log(result.data)
       dispatch(updateOrderStatus({ orderId, shopId, status }))
-      setAvailableBoys(result.data.availableBoys);
+      setAvailableBoys(result.data.availableBoys || []);
       console.log(result.data)
     }
     catch (error) {
@@ -149,7 +149,7 @@ function OwnerOrderCard({ data }) {
           <p>Available Delivery Boys:</p>
           {availableBoys.length > 0 ? (
             availableBoys.map((b, index) => (
-              <div>{b.fullname}-{b.mobile}</div>
+              <div key={index} >{b.fullname}-{b.mobile}</div>
             ))
           ) : <div>Waiting for delivery boys to accept</div>}
 

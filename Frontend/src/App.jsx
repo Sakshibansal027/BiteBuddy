@@ -27,7 +27,7 @@ function App() {
   useGetShopByCity();
   useGetItemsByCity();
   useGetMyOrders();
-  useUpdateLocation
+  useUpdateLocation();
   const { userData, loading } = useSelector(state => state.user);
 
   if (loading) {
