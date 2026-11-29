@@ -7,7 +7,7 @@ import { useState } from 'react'
 
 function DeliverBoy() {
   const { userData } = useSelector(state => state.user)
-  const [availableAssignments, setAvailableAssignments] = useState(null)
+  const [availableAssignments, setAvailableAssignments] = useState([])
   const getAssignments = async () => {
     try {
       const result = await axios.get(`${serverUrl}/api/order/get-assignments`, { withCredentials: true })
@@ -29,7 +29,7 @@ function DeliverBoy() {
           <h1 className='text-xl font-bold text-[#ff4d2d]'>
             Welcome, {userData?.fullname}
           </h1>
-          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData.location.coordinates[1]},<span className='font-semibold'>Longitude: </span>{userData.location.coordinates[0]}</p>
+          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData?.location?.coordinates?.[1] ?? "N/A"},<span className='font-semibold'>Longitude: </span>{userData?.location?.coordinates?.[0] ?? "N/A"}</p>
 
         </div>
 
@@ -45,7 +45,7 @@ function DeliverBoy() {
                   <div>
                     <p className='text-sm font-semibold'>{a.shopName}</p>
                     <p className='text-sm text-gray-500'> <span className='font-semibold'>Delivery Address :</span> {a.deliveryAddress.text}</p>
-                    <p className='text-xs text-gray-400'>{a.item.length} items |{a.subtotal}</p>
+                    <p className='text-xs text-gray-400'>{a.items?.length} items | ₹{a.subtotal}</p>
                   </div>
                   <button className='bg-orange-500 text-white px-4 py-1 rounded-lg text-sm hover:bg-orange-600 '>Accept</button>
                 </div>
