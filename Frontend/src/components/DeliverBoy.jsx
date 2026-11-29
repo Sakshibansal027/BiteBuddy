@@ -17,6 +17,19 @@ function DeliverBoy() {
       console.log(error)
     }
   }
+  const acceptOrder = async (assignmentId) => {
+    try {
+      const result = await axios(`${serverUrl}/api/order/accept-order/${assignmentId}`, { withCredentials: true })
+      console.log(result.data)
+    }
+    catch (error) {
+      console.log(error)
+    }
+  }
+
+
+
+
   useEffect(() => {
     getAssignments();
   }, [userData])
@@ -29,7 +42,7 @@ function DeliverBoy() {
           <h1 className='text-xl font-bold text-[#ff4d2d]'>
             Welcome, {userData?.fullname}
           </h1>
-          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData?.location?.coordinates[1]?? "N/A"},<span className='font-semibold'>Longitude: </span>{userData?.location?.coordinates?.[0] ?? "N/A"}</p>
+          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData?.location?.coordinates[1] ?? "N/A"},<span className='font-semibold'>Longitude: </span>{userData?.location?.coordinates?.[0] ?? "N/A"}</p>
 
         </div>
 
@@ -47,7 +60,7 @@ function DeliverBoy() {
                     <p className='text-sm text-gray-500'> <span className='font-semibold'>Delivery Address :</span> {a.deliveryAddress.text}</p>
                     <p className='text-xs text-gray-400'>{a.items?.length} items | ₹{a.subtotal}</p>
                   </div>
-                  <button className='bg-orange-500 text-white px-4 py-1 rounded-lg text-sm hover:bg-orange-600 '>Accept</button>
+                  <button className='bg-orange-500 text-white px-4 py-1 rounded-lg text-sm hover:bg-orange-600 ' onClick={() => acceptOrder(a.assignmentId)}>Accept</button>
                 </div>
               ))
             ) : <p className='text-graay-400 text-sm'>No Available Order </p>}

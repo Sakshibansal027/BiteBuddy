@@ -249,3 +249,53 @@ export const getDeliveryBoyAssignment = async (req, res) => {
     return res.status(500).json({ message: `get Assignment error` });
   }
 };
+
+export const acceptOrder = async (req, res) => {
+  try {
+    const { assignmentId } = req.params;
+    const assignment = await DeliveryAssignment.findById(assignmentId);
+    if (!assignment) {
+      return res.status(400).json({
+        message: "assignment not found",
+      });
+    }
+    if (assignment.status != "broadcasted") {
+      return res.status(400).json({
+        message: "Assignment is expired",
+      });
+    }
+    const alreadyAssigned = await DeliveryAssignment.findOne({
+      assignedTo: req.userId,
+      status: { $nin: ["brodcasted", "completed"] },
+    });
+    if (alreadyAssigned) {
+      return res.staus(400).json({
+        message: "you are already assigned to another order",
+      });
+    }
+
+    assignment.assignedTo = req.userId;
+    assignment.status = "assigned";
+    assignment.acceptedAt = new Date();
+    await assignment.save();
+
+    const order = await order.findById(assignment.order);
+    if (!order) {
+      return res.status(400).json({
+        message: "order not found",
+      });
+    }
+    let shopOrder = order.shopOrders.id(
+      (so) => so._id == assignment.shopOrderId,
+    );
+    shopOrder.assignedDeliveryBoy = req.userId;
+    await order.save();
+    return res.staus(200).json({
+      message: "order accepted",
+    });
+  } catch (error) {
+    return res.staus(400).json({
+      message: `Accept order error ${error}`,
+    });
+  }
+};
