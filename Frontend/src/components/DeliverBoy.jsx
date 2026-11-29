@@ -29,7 +29,7 @@ function DeliverBoy() {
           <h1 className='text-xl font-bold text-[#ff4d2d]'>
             Welcome, {userData?.fullname}
           </h1>
-          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData?.location?.coordinates?.[1] ?? "N/A"},<span className='font-semibold'>Longitude: </span>{userData?.location?.coordinates?.[0] ?? "N/A"}</p>
+          <p className='text-[#ff4d2d]'><span className='font-semibold'>Latitude:</span> {userData?.location?.coordinates[1]?? "N/A"},<span className='font-semibold'>Longitude: </span>{userData?.location?.coordinates?.[0] ?? "N/A"}</p>
 
         </div>
 
