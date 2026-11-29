@@ -1,5 +1,7 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom';
 function UserOrderCard({ data }) {
+  const navigate=useNavigate()
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleString('en-GB', {
@@ -88,7 +90,7 @@ function UserOrderCard({ data }) {
           </p>
         </div>
 
-        <button className='w-full sm:w-auto bg-[#ff4d2d] hover:bg-[#e64526] active:scale-95 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:shadow-md transition-all duration-200'>
+        <button className='w-full sm:w-auto bg-[#ff4d2d] hover:bg-[#e64526] active:scale-95 text-white px-6 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:shadow-md transition-all duration-200' onClick={()=>navigate(`/track-order/${data._id}`)}>
           Track Order
         </button>
       </div>

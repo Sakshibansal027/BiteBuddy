@@ -353,3 +353,33 @@ export const getCurrentOrder = async (req, res) => {
     return res.status(500).json({ message: `accept order error${error}` });
   }
 };
+export const getOrderById = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const order = await Order.findById(orderId)
+      .populate("user")
+      .populate({
+        path: "shopOrders.shop",
+        model: "Shop",
+      })
+      .populate({
+        path: "shopOrder.assignedDeliveryBoy",
+        model: "User",
+      })
+      .populate({
+        path: "shopOrders.shopOrderItems.item",
+        model: "Item",
+      })
+      .lean();
+    if (!order) {
+      return res.status(400).json({
+        message: "order not found",
+      });
+    }
+    return res.status(200).json(order);
+  } catch (error) {
+    return res.status(500).json({
+      message: `get by Id order error ${error}`,
+    });
+  }
+};
