@@ -114,12 +114,13 @@ function Nav() {
           </>
         ) : (
           <>
-            <div className="relative cursor-pointer" onClick={() => navigate("/cart")}>
+            {userData.role == "user" && <div className="relative cursor-pointer" onClick={() => navigate("/cart")}>
               <FaShoppingCart size={25} className="text-[#ff4d2d]" />
               <span className="absolute -right-2.25 -top-3 text-[#ff4d2d]">
                 {cartItems?.length || 0}
               </span>
-            </div>
+            </div>}
+
           </>
         )}
         {userData.role === "user" && (
