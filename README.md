@@ -139,7 +139,7 @@ All routes are prefixed with `/api`. Protected routes use the `token` cookie and
 - [x] Owner can update the order status
 - [x] Delivery assignment broadcast to nearby delivery partners
 - [x] Delivery partner dashboard with available orders
-- [ ] Delivery partner can accept / reject an assignment
+- [x] Delivery partner can accept / reject an assignment
 - [ ] Live delivery tracking
 - [ ] Clear the cart after a successful order
 - [ ] Real-time updates (Socket.io)
