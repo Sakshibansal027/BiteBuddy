@@ -1,33 +1,42 @@
-# BiteBuddy 🍔
+# BiteBuddy 
 
-A full-stack food delivery web app (Zomato/Swiggy-style) built with the MERN stack. Customers browse shops and items in their city, add food to a cart and place orders; shop owners manage their own shop and menu.
+A full-stack food delivery web app (Zomato/Swiggy-style) built with the MERN stack. Customers browse shops and food in their city and place orders, shop owners manage their shop, menu and orders, and nearby delivery partners get notified when an order is ready to go out.
 
-> **Status:** work in progress. See [Roadmap](#roadmap) for what is done and what is next.
+> **Status:** work in progress. See the [Roadmap](#roadmap) for what is done and what is next.
 
 ## Features
 
-**Done**
-- Sign up / sign in with email + password (JWT in an httpOnly cookie)
+**Authentication**
+- Email + password sign up / sign in (JWT stored in an httpOnly cookie)
 - Google sign in (Firebase Auth)
-- Forgot password with a 4-digit OTP sent by email (Nodemailer)
-- Three roles: `user`, `owner`, `deliveryboy`
-- **Owner:** create / edit a shop, add / edit / delete menu items with image upload (Cloudinary)
-- **User:** auto-detects city (geolocation + Geoapify), browse shops and food items of that city, category filter
-- Cart with quantity controls and total (Redux)
-- Checkout with delivery address on a map (Leaflet) with address search, Cash on Delivery
-- Orders are split per shop on the server, and prices are read from the database, not from the client
+- Forgot password with an email OTP (Nodemailer)
+- Three roles: `user`, `owner` and `deliveryboy`
 
-**In progress / planned** – see [Roadmap](#roadmap)
+**Owner**
+- Create / edit a shop and add, edit and delete menu items with image upload (Cloudinary)
+- See incoming orders (customer details, items, subtotal) and update the order status: `pending → preparing → out of delivery → delivered`
+
+**Customer**
+- Location detection (browser geolocation + Geoapify) to show shops and food items of the user's city, with a category filter
+- Cart with quantity controls (Redux Toolkit)
+- Checkout with a Leaflet map and address search, Cash on Delivery
+- One order can contain items from several shops; it is split per shop on the server and prices are always read from the database
+- "My Orders" page with the status of every shop's part of the order
+
+**Delivery**
+- When an owner marks an order as `out of delivery`, a delivery assignment is created and broadcast to delivery partners who are within 5 km of the customer's address and are not busy with another order (MongoDB `2dsphere` geo query)
+- Delivery partners' location is updated from the browser (`watchPosition`)
+- Delivery partners see the available orders in their dashboard
 
 ## Tech stack
 
 | Area | Tools |
 |---|---|
 | Frontend | React 19, Vite, React Router, Redux Toolkit, Tailwind CSS v4, Axios |
-| Maps / location | Leaflet + react-leaflet, Geoapify (reverse geocoding & address search) |
+| Maps / location | Leaflet + react-leaflet, Geoapify (reverse geocoding and address search) |
 | Auth | JWT, bcryptjs, cookie-parser, Firebase Authentication (Google) |
 | Backend | Node.js, Express 5 |
-| Database | MongoDB + Mongoose |
+| Database | MongoDB + Mongoose 9 (geospatial index for nearby delivery partners) |
 | File upload | Multer + Cloudinary |
 | Email | Nodemailer (Gmail SMTP) |
 
@@ -38,7 +47,7 @@ BiteBuddy/
 ├── Backend/
 │   ├── index.js           # server entry, middlewares, route mounting
 │   ├── config/            # MongoDB connection
-│   ├── models/            # user, shop, item, order schemas
+│   ├── models/            # user, shop, item, order, delivery assignment schemas
 │   ├── controllers/       # auth, user, shop, items, order logic
 │   ├── routes/            # URL -> controller mapping
 │   ├── middlewares/       # isAuth (JWT), multer (uploads)
@@ -47,10 +56,10 @@ BiteBuddy/
     ├── firebase.js        # Firebase (Google login) setup
     ├── config.js          # backend URL
     └── src/
-        ├── pages/         # SignIn, SignUp, Home, CreateEditShop, AddItem,
-        │                  # EditItem, CartPage, Checkout, OrderPlaced, MyOrders ...
-        ├── components/    # Nav, dashboards, cards
-        ├── hooks/         # data-fetching hooks
+        ├── pages/         # SignIn, SignUp, Home, CreateEditShop, AddItem, EditItem,
+        │                  # CartPage, Checkout, OrderPlaced, MyOrders ...
+        ├── components/    # Nav, dashboards (user / owner / delivery), cards
+        ├── hooks/         # data-fetching hooks (current user, city, shops, items, orders, location)
         └── redux/         # store and slices (user, owner, map)
 ```
 
@@ -59,7 +68,7 @@ BiteBuddy/
 ### Prerequisites
 - Node.js 18+
 - A MongoDB database (MongoDB Atlas free tier works)
-- Accounts / keys for: Cloudinary, Gmail app password, Firebase project, Geoapify
+- Accounts / keys for: Cloudinary, a Gmail app password, a Firebase project (Google sign in) and Geoapify
 
 ### 1. Clone
 
@@ -73,7 +82,7 @@ cd BiteBuddy
 ```bash
 cd Backend
 npm install
-cp .env.example .env     # then fill in your own values
+# create a .env file (see "Environment variables" below)
 npm run dev              # runs on http://localhost:3000
 ```
 
@@ -82,7 +91,7 @@ npm run dev              # runs on http://localhost:3000
 ```bash
 cd Frontend
 npm install
-cp .env.example .env     # then fill in your own values
+# create a .env file (see "Environment variables" below)
 npm run dev              # runs on http://localhost:5173
 ```
 
@@ -90,7 +99,7 @@ The frontend talks to the backend at `http://localhost:3000` (see `Frontend/conf
 
 ## Environment variables
 
-Real `.env` files are git-ignored. Copy the `.env.example` files and fill in your own values.
+`.env` files are git-ignored, so create them yourself.
 
 **Backend/.env**
 
@@ -111,31 +120,31 @@ Real `.env` files are git-ignored. Copy the `.env.example` files and fill in you
 
 ## API overview
 
-All routes are prefixed with `/api`.
+All routes are prefixed with `/api`. Protected routes use the `token` cookie and the `isAuth` middleware.
 
-| Prefix | What it does |
+| Prefix | Endpoints |
 |---|---|
-| `/auth` | sign up, sign in, sign out, send / verify OTP, reset password, Google auth |
-| `/user` | current logged-in user |
-| `/shop` | create / edit my shop, get my shop, shops by city |
-| `/item` | add, edit, delete items, items by city |
-| `/order` | place order, my orders |
-
-Protected routes use the `token` cookie (set on login) and the `isAuth` middleware.
+| `/auth` | `POST /signup`, `POST /signin`, `GET /signout`, `POST /send-otp`, `POST /verify-otp`, `POST /reset-password`, `POST /google-auth` |
+| `/user` | `GET /current-user`, `POST /update-location` |
+| `/shop` | `POST /create-edit`, `GET /get-my-shop`, `GET /get-by-city/:city` |
+| `/item` | `POST /add-item`, edit item, `DELETE /delete/:itemId`, `GET /get-by-city/:city`, `GET /get-by-id/:itemId` |
+| `/order` | `POST /place-order`, `GET /my-orders`, `GET /get-assignments`, `POST /update-status/:orderId/:shopId` |
 
 ## Roadmap
 
 - [x] Authentication (email/password, Google, OTP reset)
 - [x] Owner shop and menu management
 - [x] City-based browsing, cart, checkout with map
-- [x] Place order and list my orders (API)
-- [ ] My Orders UI cards for users and owners
-- [ ] Owner can update order status (confirmed → preparing → out for delivery → delivered)
-- [ ] Clear cart after a successful order
-- [ ] Delivery boy module (assignment, accept / reject, tracking)
-- [ ] Online payments
+- [x] Place order and My Orders (user and owner order cards)
+- [x] Owner can update the order status
+- [x] Delivery assignment broadcast to nearby delivery partners
+- [x] Delivery partner dashboard with available orders
+- [ ] Delivery partner can accept / reject an assignment
+- [ ] Live delivery tracking
+- [ ] Clear the cart after a successful order
+- [ ] Real-time updates (Socket.io)
+- [ ] Online payments (Razorpay)
 - [ ] Ratings and reviews
-- [ ] Real-time order updates
 - [ ] Deployment
 
 ## Author
