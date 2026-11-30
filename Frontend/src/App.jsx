@@ -48,7 +48,7 @@ function App() {
       <Route path="/checkout" element={userData ? <Checkout /> : <Navigate to={"/signin"} />} />
       <Route path="/order-placed" element={userData ? <OrderPlaced /> : <Navigate to={"/signin"} />} />
       <Route path="/my-orders" element={userData ? <MyOrders /> : <Navigate to={"/signin"} />} />
-      <Route path="/track-order:/orderId" element={userData ? <TrackOrderPage /> : <Navigate to={"/signin"} />} />
+      <Route path="/track-order/:orderId" element={userData ? <TrackOrderPage /> : <Navigate to={"/signin"} />} />
     </Routes>
   );
 }

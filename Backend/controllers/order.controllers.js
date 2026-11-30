@@ -264,12 +264,18 @@ export const acceptOrder = async (req, res) => {
         message: "Assignment is expired",
       });
     }
+    const isBroadcastedToMe = assignment.broadcastedTo.some(
+      (id) => String(id) === String(req.userId),
+    );
+    if (!isBroadcastedToMe) {
+      return res.status(403).json({ message: "not allowed" });
+    }
     const alreadyAssigned = await DeliveryAssignment.findOne({
       assignedTo: req.userId,
-      status: { $nin: ["brodcasted", "completed"] },
+      status: { $nin: ["broadcasted", "completed"] },
     });
     if (alreadyAssigned) {
-      return res.staus(400).json({
+      return res.status(400).json({
         message: "you are already assigned to another order",
       });
     }
@@ -279,22 +285,25 @@ export const acceptOrder = async (req, res) => {
     assignment.acceptedAt = new Date();
     await assignment.save();
 
-    const order = await order.findById(assignment.order);
+    const order = await Order.findById(assignment.order);
     if (!order) {
       return res.status(400).json({
         message: "order not found",
       });
     }
-    let shopOrder = order.shopOrders.id(
-      (so) => so._id == assignment.shopOrderId,
-    );
+    const shopOrder = order.shopOrders.id(assignment.shopOrderId);
+    if (!shopOrder) {
+      return res.status(400).json({
+        message: "shop order not found",
+      });
+    }
     shopOrder.assignedDeliveryBoy = req.userId;
     await order.save();
-    return res.staus(200).json({
+    return res.status(200).json({
       message: "order accepted",
     });
   } catch (error) {
-    return res.staus(400).json({
+    return res.status(400).json({
       message: `Accept order error ${error}`,
     });
   }
@@ -307,10 +316,10 @@ export const getCurrentOrder = async (req, res) => {
       status: "assigned",
     })
       .populate("shop", "name")
-      .populate("assignedTo", "fullName email mobile location")
+      .populate("assignedTo", "fullname email mobile location")
       .populate({
         path: "order",
-        populate: [{ path: "user", select: "fullName email location mobile" }],
+        populate: [{ path: "user", select: "fullName mobile" }],
       });
     if (!assignment) {
       return res.status(400).json({
@@ -322,8 +331,8 @@ export const getCurrentOrder = async (req, res) => {
         message: "Order not found",
       });
     }
-    const shopOrder = assignment.order.shopOrders.find(
-      (so) => toString(so._id) == toString(assignment.shopOrderId),
+    const shopOrder = assignment.order.shopOrders.find((so) =>
+      so._id.equals(assignment.shopOrderId),
     );
     if (!shopOrder) {
       return res.status(200).json({
@@ -344,7 +353,7 @@ export const getCurrentOrder = async (req, res) => {
     res.status(200).json({
       _id: assignment.order._id,
       user: assignment.order.user,
-      shopOrder,
+            shopOrder: { ...shopOrder.toObject(), shopName: assignment.shop?.name },
       deliveryAddress: assignment.order.deliveryAddress,
       deliveryBoyLocation,
       customerLocation,
@@ -357,29 +366,29 @@ export const getOrderById = async (req, res) => {
   try {
     const { orderId } = req.params;
     const order = await Order.findById(orderId)
-      .populate("user")
-      .populate({
-        path: "shopOrders.shop",
-        model: "Shop",
-      })
-      .populate({
-        path: "shopOrder.assignedDeliveryBoy",
-        model: "User",
-      })
-      .populate({
-        path: "shopOrders.shopOrderItems.item",
-        model: "Item",
-      })
+      .populate("user", "fullname mobile")
+      .populate("shopOrders.shop", "name")
+      .populate("shopOrders.assignedDeliveryBoy", "fullname mobile location")
+      .populate("shopOrders.shopOrderItems.item", "name image price")
       .lean();
     if (!order) {
-      return res.status(400).json({
-        message: "order not found",
-      });
+      return res.status(404).json({ message: "order not found" });
+    }
+    const me = String(req.userId);
+    const allowed =
+      String(order.user._id) === me ||
+      order.shopOrders.some(
+        (so) =>
+          String(so.owner) === me ||
+          String(so.assignedDeliveryBoy?._id) === me,
+      );
+    if (!allowed) {
+      return res.status(403).json({ message: "not allowed" });
     }
     return res.status(200).json(order);
   } catch (error) {
     return res.status(500).json({
-      message: `get by Id order error ${error}`,
+      message: `get by Id order error ${error.message}`,
     });
   }
 };
