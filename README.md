@@ -140,7 +140,7 @@ All routes are prefixed with `/api`. Protected routes use the `token` cookie and
 - [x] Delivery assignment broadcast to nearby delivery partners
 - [x] Delivery partner dashboard with available orders
 - [x] Delivery partner can accept / reject an assignment
-- [ ] Live delivery tracking
+- [x] Live delivery tracking
 - [ ] Clear the cart after a successful order
 - [ ] Real-time updates (Socket.io)
 - [ ] Online payments (Razorpay)
