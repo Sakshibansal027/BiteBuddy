@@ -15,6 +15,7 @@ A full-stack food delivery web app (Zomato/Swiggy-style) built with the MERN sta
 **Owner**
 - Create / edit a shop and add, edit and delete menu items with image upload (Cloudinary)
 - See incoming orders (customer details, items, subtotal) and update the order status: `pending → preparing → out of delivery → delivered`
+- See which delivery partner has accepted an order
 
 **Customer**
 - Location detection (browser geolocation + Geoapify) to show shops and food items of the user's city, with a category filter
@@ -22,11 +23,13 @@ A full-stack food delivery web app (Zomato/Swiggy-style) built with the MERN sta
 - Checkout with a Leaflet map and address search, Cash on Delivery
 - One order can contain items from several shops; it is split per shop on the server and prices are always read from the database
 - "My Orders" page with the status of every shop's part of the order
+- "Track Order" page showing each shop's status, the assigned delivery partner's name and phone, and a map with the delivery partner and the delivery address
 
 **Delivery**
 - When an owner marks an order as `out of delivery`, a delivery assignment is created and broadcast to delivery partners who are within 5 km of the customer's address and are not busy with another order (MongoDB `2dsphere` geo query)
 - Delivery partners' location is updated from the browser (`watchPosition`)
-- Delivery partners see the available orders in their dashboard
+- Delivery partners see the available orders in their dashboard and can accept one (an order can be accepted by only one partner, and a partner can hold one order at a time)
+- After accepting, the dashboard shows the current order with a map of the delivery partner's position and the customer's address
 
 ## Tech stack
 
@@ -57,7 +60,7 @@ BiteBuddy/
     ├── config.js          # backend URL
     └── src/
         ├── pages/         # SignIn, SignUp, Home, CreateEditShop, AddItem, EditItem,
-        │                  # CartPage, Checkout, OrderPlaced, MyOrders ...
+        │                  # CartPage, Checkout, OrderPlaced, MyOrders, TrackOrderPage ...
         ├── components/    # Nav, dashboards (user / owner / delivery), cards
         ├── hooks/         # data-fetching hooks (current user, city, shops, items, orders, location)
         └── redux/         # store and slices (user, owner, map)
@@ -128,7 +131,7 @@ All routes are prefixed with `/api`. Protected routes use the `token` cookie and
 | `/user` | `GET /current-user`, `POST /update-location` |
 | `/shop` | `POST /create-edit`, `GET /get-my-shop`, `GET /get-by-city/:city` |
 | `/item` | `POST /add-item`, edit item, `DELETE /delete/:itemId`, `GET /get-by-city/:city`, `GET /get-by-id/:itemId` |
-| `/order` | `POST /place-order`, `GET /my-orders`, `GET /get-assignments`, `POST /update-status/:orderId/:shopId` |
+| `/order` | `POST /place-order`, `GET /my-orders`, `POST /update-status/:orderId/:shopId`, `GET /get-assignments`, `GET /accept-order/:assignmentId`, `GET /get-current-order`, `GET /get-order-by-id/:orderId` |
 
 ## Roadmap
 
@@ -139,10 +142,12 @@ All routes are prefixed with `/api`. Protected routes use the `token` cookie and
 - [x] Owner can update the order status
 - [x] Delivery assignment broadcast to nearby delivery partners
 - [x] Delivery partner dashboard with available orders
-- [x] Delivery partner can accept / reject an assignment
-- [x] Live delivery tracking
+- [x] Delivery partner can accept an assignment and see the current order on a map
+- [x] Customer Track Order page with the assigned delivery partner and map
+- [ ] Delivery confirmation with an OTP ("Mark as delivered")
+- [ ] Delivery partner can reject an assignment
 - [ ] Clear the cart after a successful order
-- [ ] Real-time updates (Socket.io)
+- [ ] Real-time updates and live location (Socket.io)
 - [ ] Online payments (Razorpay)
 - [ ] Ratings and reviews
 - [ ] Deployment
