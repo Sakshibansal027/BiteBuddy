@@ -1,6 +1,4 @@
 import mongoose from "mongoose";
-
-// 🔹 Shop Order Item Schema
 const shopOrderItemSchema = new mongoose.Schema(
   {
     item: {
@@ -14,8 +12,6 @@ const shopOrderItemSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-
-// 🔹 Shop Order Schema (per shop)
 const shopOrderSchema = new mongoose.Schema(
   {
     shop: {
@@ -43,11 +39,22 @@ const shopOrderSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+    deliveryOtp: {
+      type: String,
+      default:null
+    },
+    otpExpires: {
+      type: Date,
+      default:null
+    },
+    deliveredAt:{
+      type:Date,
+      default:null
+    }
   },
   { timestamps: true },
 );
 
-// 🔹 Main Order Schema
 const orderSchema = new mongoose.Schema(
   {
     user: {

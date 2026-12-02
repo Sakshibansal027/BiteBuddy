@@ -11,6 +11,7 @@ function DeliverBoy() {
   const [currentOrder, setCurrentOrder] = useState();
   const [availableAssignments, setAvailableAssignments] = useState([])
   const [showOtpBox, setshowOtpBox] = useState(false)
+  const [otp, setOtp] = useState("")
   const getAssignments = async () => {
     try {
       const result = await axios.get(`${serverUrl}/api/order/get-assignments`, { withCredentials: true })
@@ -20,9 +21,7 @@ function DeliverBoy() {
       console.log(error)
     }
   }
-  const handleSendOtp = async () => {
-    setshowOtpBox(true)
-  }
+
   const acceptOrder = async (assignmentId) => {
     try {
       const result = await axios(`${serverUrl}/api/order/accept-order/${assignmentId}`, { withCredentials: true })
@@ -45,6 +44,33 @@ function DeliverBoy() {
     }
   }
 
+  const sendOtp = async (orderId, shopOrderId) => {
+
+    try {
+      const result = await axios.post(`${serverUrl}/api/order/send-delivery-otp`, {
+        orderId, shopOrderId
+      }, { withCredentials: true })
+      console.log(result.data)
+      setshowOtpBox(true)
+    }
+    catch (error) {
+      console.log(error)
+    }
+  }
+
+
+
+  const verifyOtp = async (orderId, shopOrderId) => {
+    try {
+      const result = await axios.post(`${serverUrl}/api/order/send-delivery-otp`, {
+        orderId, shopOrderId, otp
+      }, { withCredentials: true })
+      console.log(result.data)
+    }
+    catch (error) {
+      console.log(error)
+    }
+  }
 
 
   useEffect(() => {
@@ -95,12 +121,12 @@ function DeliverBoy() {
           </div>
           <DeliveryBoyTracking data={currentOrder} />
           {!showOtpBox}
-          <button className='mt-4 w-full bg-green-500 text-white font-semibold py-2 px-4 rounded-xl shadow-md hover:bg-green-600 active:scale-95 transition-all duration-200' onClick={handleSendOtp}>
+          <button className='mt-4 w-full bg-green-500 text-white font-semibold py-2 px-4 rounded-xl shadow-md hover:bg-green-600 active:scale-95 transition-all duration-200' onClick={sendOtp}>
             Mark as Delivered
           </button>:<div className='mt-4 p-4 border rounded-xl bg-gray-50'>
             <p className='text-sm font-semibold mb-2'>Enter Otp Send to <span className='text-orange-500'>{currentOrder.user.fullname}</span></p>
-            <input type='text' placeholder='Enter Otp' className='w-full border px-3 py-2 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-orange-400' ></input>
-            <button className='w-full bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600 transition-all'>Submit Otp</button>
+            <input type='text' placeholder='Enter Otp' onChange={(e) => setOtp(e.target.value)} className='w-full border px-3 py-2 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-orange-400' ></input>
+            <button className='w-full bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600 transition-all' onClick={verifyOtp}>Submit Otp</button>
           </div>
         </div>}
 

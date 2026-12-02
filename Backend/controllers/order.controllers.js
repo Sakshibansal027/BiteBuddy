@@ -3,6 +3,7 @@ import Shop from "../models/shop.model.js";
 import Item from "../models/item.model.js";
 import User from "../models/user.model.js";
 import DeliveryAssignment from "../models/deliveryAssignment.model.js";
+import { sendDeliveryOtpMail } from "../utils/mail.js";
 export const placeOrder = async (req, res) => {
   try {
     const { cartItems, paymentMethod, deliveryAddress } = req.body;
@@ -319,7 +320,7 @@ export const getCurrentOrder = async (req, res) => {
       .populate("assignedTo", "fullname email mobile location")
       .populate({
         path: "order",
-        populate: [{ path: "user", select: "fullName mobile" }],
+        populate: [{ path: "user", select: "fullname mobile" }],
       });
     if (!assignment) {
       return res.status(400).json({
@@ -353,7 +354,7 @@ export const getCurrentOrder = async (req, res) => {
     res.status(200).json({
       _id: assignment.order._id,
       user: assignment.order.user,
-            shopOrder: { ...shopOrder.toObject(), shopName: assignment.shop?.name },
+      shopOrder: { ...shopOrder.toObject(), shopName: assignment.shop?.name },
       deliveryAddress: assignment.order.deliveryAddress,
       deliveryBoyLocation,
       customerLocation,
@@ -379,8 +380,7 @@ export const getOrderById = async (req, res) => {
       String(order.user._id) === me ||
       order.shopOrders.some(
         (so) =>
-          String(so.owner) === me ||
-          String(so.assignedDeliveryBoy?._id) === me,
+          String(so.owner) === me || String(so.assignedDeliveryBoy?._id) === me,
       );
     if (!allowed) {
       return res.status(403).json({ message: "not allowed" });
@@ -389,6 +389,69 @@ export const getOrderById = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       message: `get by Id order error ${error.message}`,
+    });
+  }
+};
+
+export const sendDeliveryOtp = async (req, res) => {
+  try {
+    const { orderId, shopOrderId } = req.body;
+    const order = await Order.findById(orderId).populate("user");
+    const shopOrder = order.shopOrders.id(shopOrderId);
+    if (!order || !shopOrder) {
+      return res.status(400).json({
+        message: "enter valid order/shopOrderid",
+      });
+    }
+    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+    shopOrder.deliveryOtp = otp;
+    shopOrder.otpExpires = Date.now() + 5 * 60 * 1000;
+    await order.save();
+    await sendDeliveryOtpMail(order.user, otp);
+    return res.status(200).json({
+      message: `Otp sent successfully to ${order?.user?.fullname}`,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: `delivery otp error ${error}`,
+    });
+  }
+};
+
+export const verifyDeliveryOtp = async (req, res) => {
+  try {
+    const { orderId, shopOrderId, otp } = req.body;
+    const order = await Order.findById(orderId).populate("user");
+    const shopOrder = order.shopOrders.id(shopOrderId);
+    if (!order || !shopOrder) {
+      return res.status(400).json({
+        message: "enter valid order/shopOrderid",
+      });
+    }
+    if (
+      shopOrder.deliveryOtp != otp ||
+      !shopOrder.otpExpires ||
+      shopOrder.otpExpires < Date.now()
+    ) {
+      return res.status(400).json({
+        message: "Invalid/Expired Otp",
+      });
+    }
+    shopOrder.status = "delivered";
+    shopOrder.deliveredAt = Date.now();
+    await order.save();
+
+    await DeliveryAssignment.deleteOne({
+      shopOrderId: shopOrder._id,
+      order: order._id,
+      assignedTo: shopOrder.assignedDeliveryBoy,
+    });
+    return res.status(200).json({
+      message: "Order Delivered Successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: `verify delivery otp error ${error}`,
     });
   }
 };

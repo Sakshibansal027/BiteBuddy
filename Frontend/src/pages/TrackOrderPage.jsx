@@ -84,30 +84,34 @@ function TrackOrderPage() {
                     </p>
                   </div>
                 ) : (
-                  <p className="font-semibold">Delivery Boy is not assigned yet.</p>
+                  <p className="font-semibold">
+                    Delivery Boy is not assigned yet.
+                  </p>
                 )}
               </>
             ) : (
               <p className="text-green-600 font-semibold text-lg">Delivered</p>
             )}
 
-            {/* Map tabhi dikhao jab delivery boy aur uski location dono maujood ho */}
-            {boy && boyCoords?.length === 2 && (
-              <div className="h-[400px] w-full rounded-2xl overflow-hidden shadow-md">
-                <DeliveryBoyTracking
-                  data={{
-                    deliveryBoyLocation: {
-                      lat: boyCoords[1],
-                      lon: boyCoords[0],
-                    },
-                    customerLocation: {
-                      lat: currentOrder.deliveryAddress?.latitude,
-                      lon: currentOrder.deliveryAddress?.longitude,
-                    },
-                  }}
-                />
-              </div>
-            )}
+            {boy &&
+              boyCoords?.length === 2 &&
+              shopOrder.status !=
+              "delivered"(
+                <div className="h-[400px] w-full rounded-2xl overflow-hidden shadow-md">
+                  <DeliveryBoyTracking
+                    data={{
+                      deliveryBoyLocation: {
+                        lat: boyCoords[1],
+                        lon: boyCoords[0],
+                      },
+                      customerLocation: {
+                        lat: currentOrder.deliveryAddress?.latitude,
+                        lon: currentOrder.deliveryAddress?.longitude,
+                      },
+                    }}
+                  />
+                </div>,
+              )}
           </div>
         );
       })}
