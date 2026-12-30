@@ -10,10 +10,12 @@ import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import ShopCard from "./ShopCard";
 import FoodCard from "./FoodCard";
+import { useNavigate } from "react-router-dom";
 
 function UserDashboard() {
   const catescrollRef = useRef();
   const shopscrollRef = useRef();
+  const navigate=useNavigate();
 
   const scrollLeft = () => {
     catescrollRef.current.scrollBy({ left: -200, behavior: "smooth" });
@@ -32,9 +34,24 @@ function UserDashboard() {
   const [showRightCateButton, setShowRightCateButton] = useState(false);
   const [showLeftShopButton, setShowLeftShopButton] = useState(false);
   const [showRightShopButton, setShowRightShopButton] = useState(false);
+  const [updatedItemsList, setupdatedItemsList] = useState([])
+
+  const handleFilterByCategory = (category) => {
+    if (category === "All") {
+      setupdatedItemsList(itemsInMyCity)
+    } else {
+      const filteredList = itemsInMyCity?.filter(i => i.category === category)
+      setupdatedItemsList(filteredList)
+    }
+
+  }
   const { currentCity, shopInMyCity, itemsInMyCity } = useSelector(
-    (state) => state.user,
+    (state) => state.user
   );
+  useEffect(() => {
+    setupdatedItemsList(itemsInMyCity)
+  }, [itemsInMyCity])
+
   const updateButton = (ref) => {
     const element = ref.current;
     if (element) {
@@ -96,6 +113,7 @@ function UserDashboard() {
                 name={cate.category}
                 image={cate.image}
                 key={index}
+                onClick={() => handleFilterByCategory(cate.category)}
               />
             ))}
           </div>
@@ -145,7 +163,7 @@ function UserDashboard() {
               </p>
             ) : (
               shopInMyCity?.map((shop, index) => (
-                <ShopCard shop={shop} key={index} />
+                <ShopCard shop={shop} key={index} onClick={()=>navigate(`/shop/${shop._id}`)}/>
               ))
             )}
           </div>
@@ -170,13 +188,13 @@ function UserDashboard() {
           Here are some tasty picks for you
         </p>
         <div className="w-full max-w-7xl mx-auto px-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          
-          {itemsInMyCity?.map((item, index) => (
+
+          {updatedItemsList?.map((item, index) => (
             <FoodCard key={index} item={item} />
           ))}
-          
+
         </div>
-        
+
       </div>
     </div>
   );

@@ -23,7 +23,10 @@ export const addItem = async (req, res) => {
     });
     shop.items.push(item._id);
     await shop.save();
-    await shop.populate({ path: "owner", select: "fullname email mobile role" });
+    await shop.populate({
+      path: "owner",
+      select: "fullname email mobile role",
+    });
     await shop.populate({
       path: "items",
       options: { sort: { updatedAt: -1 } },
@@ -54,7 +57,9 @@ export const editItem = async (req, res) => {
       const image = await uploadOnCloudinary(req.file.path);
       if (image) updateData.image = image;
     }
-    await Item.findByIdAndUpdate(itemId, updateData, { returnDocument: "after" });
+    await Item.findByIdAndUpdate(itemId, updateData, {
+      returnDocument: "after",
+    });
 
     await shop.populate({
       path: "items",
@@ -121,5 +126,21 @@ export const getItemByCity = async (req, res) => {
     return res.status(200).json(items);
   } catch (error) {
     return res.status(500).json({ message: `get item by city error ${error}` });
+  }
+};
+
+export const getItemsByShop = async (req, res) => {
+  try {
+    const { shopId } = req.params;
+    const shop = await Shop.findById(shopId).populate("items");
+    if (!shop) {
+      return res.status(400).json("shop not found");
+    }
+    return res.status(200).json({
+      shop,
+      items: shop.items,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: `get item by shop error ${error}` });
   }
 };
