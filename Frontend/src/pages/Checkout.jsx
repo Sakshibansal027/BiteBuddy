@@ -21,7 +21,7 @@ function Checkout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { location, address } = useSelector((state) => state.map);
-  const { cartItems, totalAmount } = useSelector((state) => state.user);
+  const { cartItems, totalAmount ,userData} = useSelector((state) => state.user);
   const [addressInput, setAddressInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const deliveryFee = totalAmount > 500 ? 0 : +40;
@@ -44,12 +44,11 @@ function Checkout() {
     return null;
   }
   const getCurrentLocation = () => {
-    navigator.geolocation.getCurrentPosition(async (position) => {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
+      const latitude = userData.location.coordinates[1];
+      const longitude = userData.location.coordinates[0];
       dispatch(setLocation({ lat: latitude, lon: longitude }));
       getAddressByLatLng(latitude, longitude);
-    });
+    
   };
   const getAddressByLatLng = async (lat, lng) => {
     try {

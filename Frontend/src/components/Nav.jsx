@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FaLocationDot } from "react-icons/fa6";
 import { IoSearch } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { RxCross2 } from "react-icons/rx";
 import serverUrl from "../../config";
-import { setUserData } from "../redux/user.slice";
+import { setSearchItems, setUserData } from "../redux/user.slice";
 import axios from "axios";
 import { FaPlus } from "react-icons/fa";
 import { FaReceipt } from "react-icons/fa";
@@ -15,6 +15,7 @@ function Nav() {
   const { myShopData } = useSelector((state) => state.owner);
   const [showInfo, setShowInfo] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [query, setQuery] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const handleLogOut = async () => {
@@ -28,7 +29,21 @@ function Nav() {
       console.log(error);
     }
   };
-
+  const handleSearchItems = async (query) => {
+    try {
+      const result = await axios.get(`${serverUrl}/api/item/search-items?query=${query}&city=${currentCity}`, { withCredentials: true })
+      dispatch(setSearchItems(result.data))
+    } catch (error) {
+      console.log(error)
+    }
+  }
+  useEffect(() => {
+    if (query) {
+      handleSearchItems()
+    } else {
+      dispatch(setSearchItems(null))
+    }
+  }, [query])
   return (
     <div className="w-full h-20  flex items-center justify-between md:justify-center gap-8 px-5 fixed top-0 z-50 bg-[#fff9f6] overflow-visible">
       {showSearch && userData.role === "user" && (
@@ -44,6 +59,7 @@ function Nav() {
               type="text"
               placeholder="search delicious food..."
               className="px-2.5 text-gray-700 outline-0 w-full"
+              onChange={(e) => setQuery(e.target.value)} value={query}
             ></input>
           </div>
         </div>
@@ -62,6 +78,7 @@ function Nav() {
               type="text"
               placeholder="search delicious food..."
               className="px-2.5 text-gray-700 outline-0 w-full"
+              onChange={(e) => setQuery(e.target.value)} value={query}
             ></input>
           </div>
         </div>
