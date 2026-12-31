@@ -26,9 +26,12 @@ function UserOrderCard({ data }) {
         </div>
 
         <div className='text-right space-y-1'>
-          <p className='text-xs font-medium text-gray-400 uppercase tracking-wider'>
+          {data.paymentMethod=="cod"?<p className='text-xs font-medium text-gray-400 uppercase tracking-wider'>
             {data.paymentMethod?.toUpperCase()}
-          </p>
+          </p>:<p clpssName='text-xs font-medium text-gray-400 uppercase tracking-wider'>
+            {data.payment?"true":"false"}
+          </p>}
+          
 
           <p className='inline-block text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full'>
             {data.shopOrders?.[0].status}

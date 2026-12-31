@@ -36,6 +36,7 @@ function OwnerOrderCard({ data }) {
           <MdPhone className='text-[#ff4d2d] text-lg' />
           <span>{data.user?.mobile}</span>
         </p>
+        {data.paymentMethod == "onlne" ? <p className='gap-2 text-sm text-gray-600'>payment : {data.payment?"true":"false"}</p> : <p className='gap-2 text-sm text-gray-600'>Payment Method: {data.paymentMethod}</p>}
       </div>
 
       {/* Delivery Address */}

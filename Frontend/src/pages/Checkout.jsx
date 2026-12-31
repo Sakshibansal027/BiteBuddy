@@ -102,13 +102,55 @@ function Checkout() {
         },
         { withCredentials: true }
       );
-      dispatch(addMyOrder(result.data))
+      if(paymentMethod=="cod"){
+         dispatch(addMyOrder(result.data))
       navigate("/order-placed");
+      }else{
+        const orderId=result.data.orderId
+        const razorOrder=result.data.razorOrder
+        openRazorpayWindow(orderId,razorOrder)
+      }
+
+
+
+
+
+
+     
     } catch (error) {
       console.log("ERROR:", error.response?.data || error.message);
       alert(error.response?.data?.message || "Could not place order. Please try again.");
     }
   };
+  const openRazorpayWindow=(orderId,razorOrder)=>{
+
+    const options={
+      key:import.meta.env.VITE_RAZORPAY_KEY_ID,
+      amount:razorOrder.amount,
+      currency:'INR',
+      name:"BiteBuddy",
+      description:"Food Delivery Website",
+      order_id:razorOrder.id,
+      handler:async function (response){
+        try{
+          const result=await axios.post(`${serverUrl}/api/order/verify-payment`,{
+            razorpay_payment_id:response.razorpay_payment_id,
+            orderId
+          },{withCredentials:true})
+               dispatch(addMyOrder(result.data))
+      navigate("/order-placed");
+        }catch(error){
+          console.log(error)
+        }
+      }
+    }
+    const rzp=new window.Razorpay(options)
+    rzp.open()
+  }
+
+
+
+
   useEffect(() => {
     if (address) {
       setAddressInput(address);

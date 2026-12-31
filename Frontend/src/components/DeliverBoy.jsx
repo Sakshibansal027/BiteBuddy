@@ -62,7 +62,7 @@ function DeliverBoy() {
 
   const verifyOtp = async (orderId, shopOrderId) => {
     try {
-      const result = await axios.post(`${serverUrl}/api/order/send-delivery-otp`, {
+      const result = await axios.post(`${serverUrl}/api/order/verify-delivery-otp`, {
         orderId, shopOrderId, otp
       }, { withCredentials: true })
       console.log(result.data)

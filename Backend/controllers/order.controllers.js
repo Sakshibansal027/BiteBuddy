@@ -4,6 +4,15 @@ import Item from "../models/item.model.js";
 import User from "../models/user.model.js";
 import DeliveryAssignment from "../models/deliveryAssignment.model.js";
 import { sendDeliveryOtpMail } from "../utils/mail.js";
+import Razorpay from "razorpay";
+import dotenv from "dotenv";
+dotenv.config();
+
+let instance = new Razorpay({
+  key_id: "process.env.RAZORPAY_KEY_ID",
+  key_secret: "process.env.RAZORPAY_KEY_SECRET",
+});
+
 export const placeOrder = async (req, res) => {
   try {
     const { cartItems, paymentMethod, deliveryAddress } = req.body;
@@ -65,6 +74,29 @@ export const placeOrder = async (req, res) => {
       }),
     );
     const totalAmount = shopOrders.reduce((sum, so) => sum + so.subtotal, 0);
+
+    if (paymentMethod == "online") {
+      const razorOrder = await instance.orders.create({
+        amount: Math.round(totalAmount * 100),
+        currency: "INR",
+        receipt: `receipt_${Date.now()}`,
+      });
+      const newOrder = await Order.create({
+        user: req.userId,
+        paymentMethod,
+        deliveryAddress,
+        totalAmount,
+        shopOrders,
+        razorpayOrderId: razorOrder.id,
+        payment: false,
+      });
+      return res.status(200).json({
+        razorOrder,
+        orderId: newOrder._id,
+        key_id: process.env.process.RAZORPAY_KEY_ID,
+      });
+    }
+
     const newOrder = await Order.create({
       user: req.userId,
       paymentMethod,
@@ -82,6 +114,34 @@ export const placeOrder = async (req, res) => {
     console.log("ERROR LINE CHECK:", error.stack);
     return res.status(500).json({
       message: `place order error ${error.message}`,
+    });
+  }
+};
+
+export const verifyPayment = async (req, res) => {
+  try {
+    const { razorpay_payment_id, orderId } = req.body;
+    const payment = await instance.payments.fetch(razorpay_payment_id);
+    if (!payment || payment.status != "captured") {
+      return res.status(400).json({
+        message: "payment not captured",
+      });
+    }
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.staus(400).json({
+        message: "order not found",
+      });
+    }
+    order.payment = true;
+    order.razorpayPaymentId = razorpay_payment_id;
+    await order.save();
+    await order.populate("shopOrders.shopOrderItems.item", "name image price");
+    await order.populate("shopOrders.shop", "name");
+    return res.status(200).json(order);
+  } catch (error) {
+    return res.status(400).json({
+      message: `verify payment error ${error}`,
     });
   }
 };
@@ -112,6 +172,7 @@ export const getMyOrders = async (req, res) => {
         ),
         createdAt: order.createdAt,
         deliveryAddress: order.deliveryAddress,
+        payment:order.payment
       }));
 
       return res.status(200).json(filteredOrders);

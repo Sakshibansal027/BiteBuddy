@@ -77,6 +77,18 @@ const orderSchema = new mongoose.Schema(
     totalAmount: Number,
 
     shopOrders: [shopOrderSchema],
+    payment:{
+      type:Boolean,
+      default:false
+    },
+    razorpayOrderId:{
+      type:String,
+      default:""
+    },
+    razorpayPaymentId:{
+      type:String,
+      default:""
+    },
 
     status: {
       type: String,
