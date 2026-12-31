@@ -1,7 +1,7 @@
 
-function ShopCard({ shop }) {
+function ShopCard({ shop,onClick }) {
   return (
-    <div className="min-w-55 bg-white rounded-xl shadow-md hover:shadow-lg transition duration-300 cursor-pointer">
+    <div className="min-w-55 bg-white rounded-xl shadow-md hover:shadow-lg transition duration-300 cursor-pointer"  onClick={onClick}>
 
       {/* IMAGE */}
       <div className="w-full h-50 overflow-hidden rounded-t-xl">

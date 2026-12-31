@@ -39,7 +39,7 @@ function Nav() {
   }
   useEffect(() => {
     if (query) {
-      handleSearchItems()
+      handleSearchItems(query)
     } else {
       dispatch(setSearchItems(null))
     }

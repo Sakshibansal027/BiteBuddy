@@ -27,7 +27,7 @@ export const placeOrder = async (req, res) => {
     }
     const groupItemsByShop = {};
     cartItems.forEach((item) => {
-      const shopId = item.shop;
+      const shopId = String(itemMap.get(String(item._id)).shop);
       if (!groupItemsByShop[shopId]) {
         groupItemsByShop[shopId] = [];
       }

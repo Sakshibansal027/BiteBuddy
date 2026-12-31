@@ -9,13 +9,13 @@ import FoodCard from '../components/FoodCard';
 import { FaArrowLeft } from "react-icons/fa";
 function Shop() {
     const { shopId } = useParams()
-    const [shopData, setShopData] = useState([]);
+    const [shopData, setShopData] = useState(null);
     const [items, setItems] = useState([])
     const navigate=useNavigate()
     const handleShop = async () => {
         try {
             const result = await axios.get(`${serverUrl}/api/item/get-by-shop/${shopId}`, { withCredentials: true });
-            setShopData(result.data);
+            setShopData(result.data.shop);
             setItems(result.data.items);
             console.log(result.data)
         } catch (error) {
@@ -33,7 +33,7 @@ function Shop() {
             </button>
             {shopData && <div className='relative w-full h-64 md:h-80 lg:h-96'>
                 <img src={shopData.image} alt="" className='w-full h-full object-cover'></img>
-                <div className='absolute inset-0 bg-gradient-to-b from-black/70 to-black/30 flex-col justify-center items-center text-center px-4'>
+                <div className='absolute inset-0 bg-gradient-to-b from-black/70 to-black/30 flex flex-col justify-center items-center text-center px-4'>
                     <FaStore className='text-white text-4xl mb-3 drop-shadow-md' />
                     <h1 className='text-3xl md:text-5xl font-extrabold text-white drop-shadow-lg'>
                         {shopData.name}
@@ -49,7 +49,7 @@ function Shop() {
 
                     <div className='flex flex-wrap justify-center gap-8'>
                         {items.map((item) => (
-                            <FoodCard data={item} />
+                            <FoodCard item={item} key={item._id}/>
                         ))}
                     </div>
                 ) : <p className='text-center text-gray-500 text-lg'>No Items Available</p>}
