@@ -74,7 +74,7 @@ function Checkout() {
   const handlePlaceOrder = async () => {
     try {
 
-      if (!location?.lat || !location?.lon) {
+      if (location?.lat == null || location?.lon == null) {
         alert("Location not selected");
         return;
       }
@@ -93,9 +93,9 @@ function Checkout() {
             latitude: location.lat,
             longitude: location.lon
           },
-          totalAmount,
+          AmountWithDeliveryFee,
           cartItems: cartItems.map(item => ({
-            _id: item.id,        // ✅ important
+            _id: item.id,   
             quantity: item.quantity,
             shop: item.shop
           }))
@@ -110,13 +110,6 @@ function Checkout() {
         const razorOrder=result.data.razorOrder
         openRazorpayWindow(orderId,razorOrder)
       }
-
-
-
-
-
-
-     
     } catch (error) {
       console.log("ERROR:", error.response?.data || error.message);
       alert(error.response?.data?.message || "Could not place order. Please try again.");
@@ -134,8 +127,9 @@ function Checkout() {
       handler:async function (response){
         try{
           const result=await axios.post(`${serverUrl}/api/order/verify-payment`,{
-            razorpay_payment_id:response.razorpay_payment_id,
-            orderId
+          razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_order_id: response.razorpay_order_id,
+        razorpay_signature: response.razorpay_signature,
           },{withCredentials:true})
                dispatch(addMyOrder(result.data))
       navigate("/order-placed");
@@ -147,10 +141,6 @@ function Checkout() {
     const rzp=new window.Razorpay(options)
     rzp.open()
   }
-
-
-
-
   useEffect(() => {
     if (address) {
       setAddressInput(address);

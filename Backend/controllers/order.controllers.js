@@ -7,10 +7,12 @@ import { sendDeliveryOtpMail } from "../utils/mail.js";
 import Razorpay from "razorpay";
 import dotenv from "dotenv";
 dotenv.config();
+console.log("RAZORPAY KEY:", process.env.RAZORPAY_KEY_ID);
+console.log("SECRET EXISTS:", !!process.env.RAZORPAY_KEY_SECRET);
 
 let instance = new Razorpay({
-  key_id: "process.env.RAZORPAY_KEY_ID",
-  key_secret: "process.env.RAZORPAY_KEY_SECRET",
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
 export const placeOrder = async (req, res) => {
@@ -50,7 +52,7 @@ export const placeOrder = async (req, res) => {
           throw new Error("shop not found");
         }
 
-        const items = groupItemsByShop[shopId]; // ✅ yahin use karo
+        const items = groupItemsByShop[shopId];
 
         const subtotal = items.reduce((sum, i) => {
           const dbItem = itemMap.get(String(i._id));
@@ -93,7 +95,7 @@ export const placeOrder = async (req, res) => {
       return res.status(200).json({
         razorOrder,
         orderId: newOrder._id,
-        key_id: process.env.process.RAZORPAY_KEY_ID,
+        key_id: process.env.RAZORPAY_KEY_ID,
       });
     }
 
@@ -111,9 +113,16 @@ export const placeOrder = async (req, res) => {
     await newOrder.populate("shopOrders.shop", "name");
     return res.status(201).json(newOrder);
   } catch (error) {
-    console.log("ERROR LINE CHECK:", error.stack);
+    console.log("PLACE ORDER ERROR:", error);
+    console.log("ERROR MESSAGE:", error?.message);
+    console.log("RAZORPAY ERROR:", error?.error);
+
     return res.status(500).json({
-      message: `place order error ${error.message}`,
+      message:
+        error?.error?.description ||
+        error?.message ||
+        JSON.stringify(error) ||
+        "Unknown place order error",
     });
   }
 };
@@ -129,7 +138,7 @@ export const verifyPayment = async (req, res) => {
     }
     const order = await Order.findById(orderId);
     if (!order) {
-      return res.staus(400).json({
+      return res.status(400).json({
         message: "order not found",
       });
     }
@@ -172,7 +181,7 @@ export const getMyOrders = async (req, res) => {
         ),
         createdAt: order.createdAt,
         deliveryAddress: order.deliveryAddress,
-        payment:order.payment
+        payment: order.payment,
       }));
 
       return res.status(200).json(filteredOrders);

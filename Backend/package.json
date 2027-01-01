@@ -22,6 +22,7 @@
     "multer": "^2.1.1",
     "nodemailer": "^8.0.1",
     "nodemon": "^3.1.11",
-    "razorpay": "^2.9.9"
+    "razorpay": "^2.9.9",
+    "socket.io": "^4.8.4"
   }
 }
